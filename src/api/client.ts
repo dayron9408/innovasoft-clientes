@@ -60,7 +60,6 @@ apiClient.interceptors.response.use(
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       localStorage.removeItem('expiration')
-      window.location.href = '/login'
     }
 
     return Promise.reject(error)

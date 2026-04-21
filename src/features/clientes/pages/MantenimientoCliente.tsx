@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   Box,
@@ -20,16 +20,25 @@ import {
   IconButton
 } from '@mui/material'
 import { Person as PersonIcon } from '@mui/icons-material'
-import clientService from '../api/clienteService'
-import interesesService from '../../intereses/api/interesesService'
 import { Cliente, ClienteFormData } from '../types/cliente.types'
-import { Interes } from '../../intereses/types/intereses.types'
 import { useAuth } from '../../../context/AuthContext'
+import {
+  useCliente,
+  useCrearCliente,
+  useActualizarCliente
+} from '../hooks/useClientes'
+import { useIntereses } from '../../intereses/hooks/useIntereses'
 
 const MantenimientoCliente: React.FC = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const isEditing = !!id
+
+  const { data: cliente, isLoading: isLoadingCliente } = useCliente(id)
+  const { data: intereses, isLoading: isLoadingIntereses } = useIntereses()
+  const crearCliente = useCrearCliente()
+  const actualizarCliente = useActualizarCliente()
 
   const [clienteData, setClienteData] = useState<ClienteFormData>({
     nombre: '',
@@ -46,12 +55,12 @@ const MantenimientoCliente: React.FC = () => {
     interesesId: '',
     usuarioId: user?.userid ?? ''
   })
-  const [intereses, setIntereses] = useState<Interes[]>([])
-  const [loading, setLoading] = useState(false)
+
   const [error, setError] = useState<string | null>(null)
-  const [isEditing, setIsEditing] = useState(false)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
-  const [initialLoading, setInitialLoading] = useState(true)
+
+  const loading = crearCliente.isPending || actualizarCliente.isPending
+  const initialLoading = (isEditing && isLoadingCliente) || isLoadingIntereses
 
   // Función para obtener la fecha actual en formato YYYY-MM-DD
   const getTodayDate = () => {
@@ -62,49 +71,27 @@ const MantenimientoCliente: React.FC = () => {
     return `${year}-${month}-${day}`
   }
 
-  const loadInitialData = useCallback(async () => {
-    setInitialLoading(true)
-    setError(null)
-    try {
-      const fetchedIntereses = await interesesService.getList()
-      setIntereses(fetchedIntereses)
-
-      if (id && id !== 'new') {
-        setIsEditing(true)
-        const fetchedCliente = await clientService.getById(id)
-        setClienteData({
-          id: fetchedCliente.id,
-          nombre: fetchedCliente.nombre,
-          apellidos: fetchedCliente.apellidos,
-          identificacion: fetchedCliente.identificacion,
-          telefonoCelular: fetchedCliente.telefonoCelular,
-          otroTelefono: fetchedCliente.otroTelefono || '',
-          direccion: fetchedCliente.direccion,
-          fNacimiento: fetchedCliente.fNacimiento?.split('T')[0] || '',
-          fAfiliacion: fetchedCliente.fAfiliacion?.split('T')[0] || '',
-          sexo: fetchedCliente.sexo,
-          resenaPersonal: fetchedCliente.resenaPersonal || '',
-          imagen: fetchedCliente.imagen || '',
-          interesesId: fetchedCliente.interesesId,
-          usuarioId: user?.userid ?? ''
-        })
-      } else {
-        setClienteData(prev => ({ ...prev, usuarioId: user?.userid ?? '' }))
-      }
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message ||
-        err.message ||
-        'Error al cargar los datos.'
-      setError(errorMessage)
-    } finally {
-      setInitialLoading(false)
+  // Cargar datos del cliente si es edición
+  React.useEffect(() => {
+    if (isEditing && cliente) {
+      setClienteData({
+        id: cliente.id,
+        nombre: cliente.nombre,
+        apellidos: cliente.apellidos,
+        identificacion: cliente.identificacion,
+        telefonoCelular: cliente.telefonoCelular,
+        otroTelefono: cliente.otroTelefono || '',
+        direccion: cliente.direccion,
+        fNacimiento: cliente.fNacimiento?.split('T')[0] || '',
+        fAfiliacion: cliente.fAfiliacion?.split('T')[0] || '',
+        sexo: cliente.sexo,
+        resenaPersonal: cliente.resenaPersonal || '',
+        imagen: cliente.imagen || '',
+        interesesId: cliente.interesesId,
+        usuarioId: user?.userid ?? ''
+      })
     }
-  }, [id, user?.userid])
-
-  useEffect(() => {
-    loadInitialData()
-  }, [loadInitialData])
+  }, [cliente, isEditing, user?.userid])
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -151,7 +138,6 @@ const MantenimientoCliente: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
     setError(null)
 
     // Validación de campos obligatorios
@@ -165,10 +151,10 @@ const MantenimientoCliente: React.FC = () => {
       !clienteData.fNacimiento ||
       !clienteData.fAfiliacion ||
       !clienteData.interesesId ||
-      !clienteData.sexo
+      !clienteData.sexo ||
+      !clienteData.resenaPersonal
     ) {
       setError('Por favor, complete todos los campos obligatorios.')
-      setLoading(false)
       return
     }
 
@@ -176,26 +162,23 @@ const MantenimientoCliente: React.FC = () => {
     const today = getTodayDate()
     if (clienteData.fNacimiento > today) {
       setError('La fecha de nacimiento no puede ser futura')
-      setLoading(false)
       return
     }
     if (clienteData.fAfiliacion > today) {
       setError('La fecha de afiliación no puede ser futura')
-      setLoading(false)
       return
     }
 
     try {
       if (isEditing && clienteData.id) {
-        await clientService.update(clienteData as Cliente)
+        await actualizarCliente.mutateAsync(clienteData as Cliente)
         setSuccessMessage('Cliente actualizado correctamente')
       } else {
-        const { ...createData } = clienteData
-        await clientService.create({
-          ...createData,
-          interesFK: createData.interesesId,
-          usuarioId: createData.usuarioId
-        } as any)
+        await crearCliente.mutateAsync({
+          ...clienteData,
+          interesFK: clienteData.interesesId,
+          usuarioId: clienteData.usuarioId
+        })
         setSuccessMessage('Cliente creado correctamente')
       }
 
@@ -210,8 +193,6 @@ const MantenimientoCliente: React.FC = () => {
           ? 'Error al actualizar el cliente.'
           : 'Error al crear el cliente.')
       setError(errorMessage)
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -438,12 +419,12 @@ const MantenimientoCliente: React.FC = () => {
                   value={clienteData.interesesId}
                   label="Intereses"
                   onChange={handleSelectChange}
-                  disabled={loading || intereses.length === 0}
+                  disabled={loading || !intereses || intereses.length === 0}
                 >
-                  {intereses.length === 0 && !loading && (
+                  {(!intereses || intereses.length === 0) && !loading && (
                     <MenuItem disabled>Cargando intereses...</MenuItem>
                   )}
-                  {intereses.map(interes => (
+                  {intereses?.map(interes => (
                     <MenuItem key={interes.id} value={interes.id}>
                       {interes.descripcion}
                     </MenuItem>

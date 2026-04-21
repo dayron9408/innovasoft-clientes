@@ -6,6 +6,17 @@ import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import AppRoutes from './routes/AppRoutes'
 import { LoadingSpinner } from './shared/components/LoadingSpinner'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+      staleTime: 1000 * 60 * 5 // 5 minutos
+    }
+  }
+})
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
@@ -14,16 +25,20 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Suspense
-            fallback={<LoadingSpinner fullHeight label="Cargando aplicación" />}
-          >
-            <AppRoutes />
-          </Suspense>
-        </BrowserRouter>
-      </AuthProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Suspense
+              fallback={
+                <LoadingSpinner fullHeight label="Cargando aplicación" />
+              }
+            >
+              <AppRoutes />
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   </React.StrictMode>
 )

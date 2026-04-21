@@ -62,14 +62,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch (error) {
       console.error('Error cargando auth del localStorage:', error)
     }
-    return { user: null, token: null, expiration: null } // ← Cambiado: siempre retorna AuthState
+    return { user: null, token: null, expiration: null }
   })
 
   const [isLoading, setIsLoading] = useState(false)
 
   // Logout function
   const logout = () => {
-    setAuth({ user: null, token: null, expiration: null }) // ← Cambiado
+    setAuth({ user: null, token: null, expiration: null })
     localStorage.removeItem('user')
     localStorage.removeItem('token')
     localStorage.removeItem('expiration')
@@ -92,7 +92,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const intervalId = setInterval(checkExpiration, 60000)
     checkExpiration()
     return () => clearInterval(intervalId)
-  }, [auth])
+  }, [auth.token, auth.expiration])
 
   // Login function
   const login = async (username: string, password: string) => {

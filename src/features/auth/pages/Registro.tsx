@@ -116,7 +116,7 @@ function Registro() {
         )
       }
     } catch (err: any) {
-      setError('Hubo un error al registrarse')
+      setError(err?.message + '. El usuario ya existe')
     } finally {
       setIsLoading(false)
     }
