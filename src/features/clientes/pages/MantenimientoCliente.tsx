@@ -101,7 +101,7 @@ const MantenimientoCliente: React.FC = () => {
         apellidos: cliente.apellidos,
         identificacion: cliente.identificacion,
         telefonoCelular: cliente.telefonoCelular,
-        otroTelefono: cliente.otroTelefono || '',
+        otroTelefono: cliente.otroTelefono,
         direccion: cliente.direccion,
         fNacimiento: cliente.fNacimiento?.split('T')[0] || '',
         fAfiliacion: cliente.fAfiliacion?.split('T')[0] || '',
@@ -210,13 +210,11 @@ const MantenimientoCliente: React.FC = () => {
       isValid = false
     }
 
-    // Validar otro teléfono (opcional pero si tiene valor debe ser válido)
-    if (
-      clienteData.otroTelefono &&
-      clienteData.otroTelefono.trim().length > 0 &&
-      clienteData.otroTelefono.trim().length < 7
-    ) {
-      errors.otroTelefono = 'El teléfono debe tener al menos 7 dígitos'
+    if (!clienteData.otroTelefono?.trim()) {
+      errors.otroTelefono = 'El otro teléfono es obligatorio'
+      isValid = false
+    } else if (clienteData.otroTelefono.trim().length < 7) {
+      errors.otroTelefono = 'El otro teléfono debe tener al menos 7 dígitos'
       isValid = false
     }
 
@@ -290,7 +288,7 @@ const MantenimientoCliente: React.FC = () => {
       apellidos: clienteData.apellidos.trim(),
       identificacion: clienteData.identificacion.trim(),
       telefonoCelular: clienteData.telefonoCelular.trim(),
-      otroTelefono: clienteData.otroTelefono?.trim() || '',
+      otroTelefono: clienteData.otroTelefono?.trim(),
       direccion: clienteData.direccion.trim(),
       resenaPersonal: clienteData.resenaPersonal.trim()
     }
@@ -507,6 +505,7 @@ const MantenimientoCliente: React.FC = () => {
 
               <TextField
                 margin="normal"
+                required
                 fullWidth
                 label="Teléfono Otro"
                 name="otroTelefono"
