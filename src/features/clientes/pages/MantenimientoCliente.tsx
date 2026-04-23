@@ -155,17 +155,17 @@ const MantenimientoCliente: React.FC = () => {
 
     // Validación de campos obligatorios
     if (
-      !clienteData.nombre ||
-      !clienteData.apellidos ||
-      !clienteData.identificacion ||
-      !clienteData.telefonoCelular ||
-      !clienteData.otroTelefono ||
-      !clienteData.direccion ||
+      !clienteData.nombre.trim() ||
+      !clienteData.apellidos.trim() ||
+      !clienteData.identificacion.trim() ||
+      !clienteData.telefonoCelular.trim() ||
+      !clienteData.otroTelefono?.trim() ||
+      !clienteData.direccion.trim() ||
       !clienteData.fNacimiento ||
       !clienteData.fAfiliacion ||
       !clienteData.interesesId ||
       !clienteData.sexo ||
-      !clienteData.resenaPersonal
+      !clienteData.resenaPersonal.trim()
     ) {
       setError('Por favor, complete todos los campos obligatorios.')
       return
