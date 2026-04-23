@@ -17,7 +17,8 @@ import {
   CircularProgress,
   Snackbar,
   Avatar,
-  IconButton
+  IconButton,
+  FormHelperText
 } from '@mui/material'
 import { Person as PersonIcon } from '@mui/icons-material'
 import { Cliente, ClienteFormData } from '../types/cliente.types'
@@ -56,6 +57,21 @@ const MantenimientoCliente: React.FC = () => {
     usuarioId: user?.userid ?? ''
   })
 
+  // Estado para errores de campos específicos
+  const [fieldErrors, setFieldErrors] = useState<{
+    nombre?: string
+    apellidos?: string
+    identificacion?: string
+    telefonoCelular?: string
+    otroTelefono?: string
+    direccion?: string
+    fNacimiento?: string
+    fAfiliacion?: string
+    interesesId?: string
+    sexo?: string
+    resenaPersonal?: string
+  }>({})
+
   const [error, setError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
@@ -69,6 +85,11 @@ const MantenimientoCliente: React.FC = () => {
     const month = String(today.getMonth() + 1).padStart(2, '0')
     const day = String(today.getDate()).padStart(2, '0')
     return `${year}-${month}-${day}`
+  }
+
+  // Función para limpiar errores de un campo específico
+  const clearFieldError = (fieldName: string) => {
+    setFieldErrors(prev => ({ ...prev, [fieldName]: undefined }))
   }
 
   // Cargar datos del cliente si es edición
@@ -95,7 +116,6 @@ const MantenimientoCliente: React.FC = () => {
 
   // Función auxiliar para validar solo números
   const validatePhoneNumber = (value: string): string => {
-    // Elimina cualquier caracter que no sea número
     return value.replace(/\D/g, '')
   }
 
@@ -105,6 +125,10 @@ const MantenimientoCliente: React.FC = () => {
     >
   ) => {
     const { name, value } = e.target
+
+    // Limpiar error del campo cuando el usuario empieza a escribir
+    clearFieldError(name)
+    setError(null)
 
     // Validación específica para campos de teléfono
     if (name === 'telefonoCelular' || name === 'otroTelefono') {
@@ -116,23 +140,26 @@ const MantenimientoCliente: React.FC = () => {
   }
 
   const handleSelectChange = (event: SelectChangeEvent<string>) => {
-    setClienteData(prev => ({ ...prev, interesesId: event.target.value }))
+    const { name, value } = event.target
+    clearFieldError(name)
+    setError(null)
+    setClienteData(prev => ({ ...prev, interesesId: value }))
   }
 
   const handleSexoChange = (event: SelectChangeEvent<string>) => {
+    clearFieldError('sexo')
+    setError(null)
     setClienteData(prev => ({ ...prev, sexo: event.target.value as 'M' | 'F' }))
   }
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
-      // Validar que sea una imagen
       if (!file.type.startsWith('image/')) {
         setError('Por favor seleccione un archivo de imagen válido')
         return
       }
 
-      // Validar tamaño máximo (2MB)
       if (file.size > 2 * 1024 * 1024) {
         setError('La imagen no debe superar los 2MB')
         return
@@ -149,48 +176,134 @@ const MantenimientoCliente: React.FC = () => {
     }
   }
 
+  // Función para validar todos los campos antes de enviar
+  const validateForm = (): boolean => {
+    const errors: typeof fieldErrors = {}
+    let isValid = true
+
+    // Validar campos de texto (no vacíos y con trim)
+    if (!clienteData.nombre.trim()) {
+      errors.nombre = 'El nombre es obligatorio'
+      isValid = false
+    }
+
+    if (!clienteData.apellidos.trim()) {
+      errors.apellidos = 'Los apellidos son obligatorios'
+      isValid = false
+    }
+
+    if (!clienteData.identificacion.trim()) {
+      errors.identificacion = 'La identificación es obligatoria'
+      isValid = false
+    } else if (clienteData.identificacion.trim().length < 5) {
+      errors.identificacion =
+        'La identificación debe tener al menos 5 caracteres'
+      isValid = false
+    }
+
+    if (!clienteData.telefonoCelular.trim()) {
+      errors.telefonoCelular = 'El teléfono celular es obligatorio'
+      isValid = false
+    } else if (clienteData.telefonoCelular.trim().length < 7) {
+      errors.telefonoCelular =
+        'El teléfono celular debe tener al menos 7 dígitos'
+      isValid = false
+    }
+
+    // Validar otro teléfono (opcional pero si tiene valor debe ser válido)
+    if (
+      clienteData.otroTelefono &&
+      clienteData.otroTelefono.trim().length > 0 &&
+      clienteData.otroTelefono.trim().length < 7
+    ) {
+      errors.otroTelefono = 'El teléfono debe tener al menos 7 dígitos'
+      isValid = false
+    }
+
+    if (!clienteData.direccion.trim()) {
+      errors.direccion = 'La dirección es obligatoria'
+      isValid = false
+    }
+
+    if (!clienteData.fNacimiento) {
+      errors.fNacimiento = 'La fecha de nacimiento es obligatoria'
+      isValid = false
+    }
+
+    if (!clienteData.fAfiliacion) {
+      errors.fAfiliacion = 'La fecha de afiliación es obligatoria'
+      isValid = false
+    }
+
+    if (!clienteData.interesesId) {
+      errors.interesesId = 'Debe seleccionar un interés'
+      isValid = false
+    }
+
+    if (!clienteData.sexo) {
+      errors.sexo = 'Debe seleccionar un género'
+      isValid = false
+    }
+
+    if (!clienteData.resenaPersonal.trim()) {
+      errors.resenaPersonal = 'La reseña es obligatoria'
+      isValid = false
+    }
+
+    setFieldErrors(errors)
+    return isValid
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
 
-    // Validación de campos obligatorios
-    if (
-      !clienteData.nombre.trim() ||
-      !clienteData.apellidos.trim() ||
-      !clienteData.identificacion.trim() ||
-      !clienteData.telefonoCelular.trim() ||
-      !clienteData.otroTelefono?.trim() ||
-      !clienteData.direccion.trim() ||
-      !clienteData.fNacimiento ||
-      !clienteData.fAfiliacion ||
-      !clienteData.interesesId ||
-      !clienteData.sexo ||
-      !clienteData.resenaPersonal.trim()
-    ) {
-      setError('Por favor, complete todos los campos obligatorios.')
+    // Validar todos los campos
+    if (!validateForm()) {
+      setError('Por favor, corrija los errores en el formulario')
       return
     }
 
     // Validación de fechas no futuras
     const today = getTodayDate()
     if (clienteData.fNacimiento > today) {
+      setFieldErrors(prev => ({
+        ...prev,
+        fNacimiento: 'La fecha de nacimiento no puede ser futura'
+      }))
       setError('La fecha de nacimiento no puede ser futura')
       return
     }
     if (clienteData.fAfiliacion > today) {
+      setFieldErrors(prev => ({
+        ...prev,
+        fAfiliacion: 'La fecha de afiliación no puede ser futura'
+      }))
       setError('La fecha de afiliación no puede ser futura')
       return
     }
 
+    // Limpiar espacios en blanco antes de enviar
+    const cleanedData = {
+      ...clienteData,
+      nombre: clienteData.nombre.trim(),
+      apellidos: clienteData.apellidos.trim(),
+      identificacion: clienteData.identificacion.trim(),
+      telefonoCelular: clienteData.telefonoCelular.trim(),
+      otroTelefono: clienteData.otroTelefono?.trim() || '',
+      direccion: clienteData.direccion.trim(),
+      resenaPersonal: clienteData.resenaPersonal.trim()
+    }
+
     try {
-      if (isEditing && clienteData.id) {
-        await actualizarCliente.mutateAsync(clienteData as Cliente)
+      if (isEditing && cleanedData.id) {
+        await actualizarCliente.mutateAsync(cleanedData as Cliente)
         setSuccessMessage('Cliente actualizado correctamente')
       } else {
         await crearCliente.mutateAsync({
-          ...clienteData,
-          interesFK: clienteData.interesesId,
-          usuarioId: clienteData.usuarioId
+          ...cleanedData,
+          interesFK: cleanedData.interesesId,
+          usuarioId: cleanedData.usuarioId
         })
         setSuccessMessage('Cliente creado correctamente')
       }
@@ -310,13 +423,19 @@ const MantenimientoCliente: React.FC = () => {
                 onChange={handleChange}
                 disabled={loading}
                 size="small"
+                error={!!fieldErrors.identificacion}
+                helperText={fieldErrors.identificacion}
                 inputProps={{ maxLength: 20 }}
               />
 
-              <FormControl fullWidth margin="normal" required size="small">
-                <InputLabel id="sexo-label">
-                  Género <span style={{ color: '#d32f2f' }}>*</span>
-                </InputLabel>
+              <FormControl
+                fullWidth
+                margin="normal"
+                required
+                size="small"
+                error={!!fieldErrors.sexo}
+              >
+                <InputLabel id="sexo-label">Género</InputLabel>
                 <Select
                   labelId="sexo-label"
                   id="sexo"
@@ -329,6 +448,9 @@ const MantenimientoCliente: React.FC = () => {
                   <MenuItem value="M">Masculino</MenuItem>
                   <MenuItem value="F">Femenino</MenuItem>
                 </Select>
+                {fieldErrors.sexo && (
+                  <FormHelperText>{fieldErrors.sexo}</FormHelperText>
+                )}
               </FormControl>
 
               <TextField
@@ -337,12 +459,14 @@ const MantenimientoCliente: React.FC = () => {
                 fullWidth
                 label="Teléfono Celular"
                 name="telefonoCelular"
-                placeholder="Ej: +34 600 123 456"
+                placeholder="Ej: 600123456"
                 value={clienteData.telefonoCelular}
                 onChange={handleChange}
                 disabled={loading}
                 size="small"
-                inputProps={{ maxLength: 20 }}
+                error={!!fieldErrors.telefonoCelular}
+                helperText={fieldErrors.telefonoCelular}
+                inputProps={{ maxLength: 15 }}
               />
             </Grid>
 
@@ -359,6 +483,8 @@ const MantenimientoCliente: React.FC = () => {
                 onChange={handleChange}
                 disabled={loading}
                 size="small"
+                error={!!fieldErrors.nombre}
+                helperText={fieldErrors.nombre}
                 inputProps={{ maxLength: 50 }}
               />
 
@@ -374,21 +500,24 @@ const MantenimientoCliente: React.FC = () => {
                 InputLabelProps={{ shrink: true }}
                 disabled={loading}
                 size="small"
+                error={!!fieldErrors.fNacimiento}
+                helperText={fieldErrors.fNacimiento}
                 inputProps={{ max: getTodayDate() }}
               />
 
               <TextField
                 margin="normal"
-                required
                 fullWidth
                 label="Teléfono Otro"
                 name="otroTelefono"
-                placeholder="Ej: +34 600 654 321"
+                placeholder="Ej: 600654321"
                 value={clienteData.otroTelefono}
                 onChange={handleChange}
                 disabled={loading}
                 size="small"
-                inputProps={{ maxLength: 20 }}
+                error={!!fieldErrors.otroTelefono}
+                helperText={fieldErrors.otroTelefono}
+                inputProps={{ maxLength: 15 }}
               />
             </Grid>
 
@@ -405,6 +534,8 @@ const MantenimientoCliente: React.FC = () => {
                 onChange={handleChange}
                 disabled={loading}
                 size="small"
+                error={!!fieldErrors.apellidos}
+                helperText={fieldErrors.apellidos}
                 inputProps={{ maxLength: 100 }}
               />
 
@@ -420,10 +551,18 @@ const MantenimientoCliente: React.FC = () => {
                 InputLabelProps={{ shrink: true }}
                 disabled={loading}
                 size="small"
+                error={!!fieldErrors.fAfiliacion}
+                helperText={fieldErrors.fAfiliacion}
                 inputProps={{ max: getTodayDate() }}
               />
 
-              <FormControl fullWidth margin="normal" required size="small">
+              <FormControl
+                fullWidth
+                margin="normal"
+                required
+                size="small"
+                error={!!fieldErrors.interesesId}
+              >
                 <InputLabel id="intereses-label">Intereses</InputLabel>
                 <Select
                   labelId="intereses-label"
@@ -443,6 +582,9 @@ const MantenimientoCliente: React.FC = () => {
                     </MenuItem>
                   ))}
                 </Select>
+                {fieldErrors.interesesId && (
+                  <FormHelperText>{fieldErrors.interesesId}</FormHelperText>
+                )}
               </FormControl>
             </Grid>
 
@@ -459,6 +601,8 @@ const MantenimientoCliente: React.FC = () => {
                 onChange={handleChange}
                 disabled={loading}
                 size="small"
+                error={!!fieldErrors.direccion}
+                helperText={fieldErrors.direccion}
                 inputProps={{ maxLength: 200 }}
               />
             </Grid>
@@ -478,6 +622,8 @@ const MantenimientoCliente: React.FC = () => {
                 onChange={handleChange}
                 disabled={loading}
                 size="small"
+                error={!!fieldErrors.resenaPersonal}
+                helperText={fieldErrors.resenaPersonal}
                 inputProps={{ maxLength: 200 }}
               />
             </Grid>
