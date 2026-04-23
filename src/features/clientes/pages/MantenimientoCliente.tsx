@@ -93,13 +93,26 @@ const MantenimientoCliente: React.FC = () => {
     }
   }, [cliente, isEditing, user?.userid])
 
+  // Función auxiliar para validar solo números
+  const validatePhoneNumber = (value: string): string => {
+    // Elimina cualquier caracter que no sea número
+    return value.replace(/\D/g, '')
+  }
+
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >
   ) => {
     const { name, value } = e.target
-    setClienteData(prev => ({ ...prev, [name]: value }))
+
+    // Validación específica para campos de teléfono
+    if (name === 'telefonoCelular' || name === 'otroTelefono') {
+      const numericValue = validatePhoneNumber(value)
+      setClienteData(prev => ({ ...prev, [name]: numericValue }))
+    } else {
+      setClienteData(prev => ({ ...prev, [name]: value }))
+    }
   }
 
   const handleSelectChange = (event: SelectChangeEvent<string>) => {
