@@ -54,7 +54,7 @@ export const clientApi = {
     token: string
     expiration: string
   }> => {
-    const response = await api.post('/api/Authenticate/login', {
+    const response = await api.post('/Authenticate/login', {
       username,
       password
     })
@@ -67,7 +67,7 @@ export const clientApi = {
     email: string,
     password: string
   ): Promise<any> => {
-    const response = await api.post('/api/Authenticate/register', {
+    const response = await api.post('/Authenticate/register', {
       username,
       email,
       password

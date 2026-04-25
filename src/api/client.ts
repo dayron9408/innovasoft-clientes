@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 
 // URL base de la API
-const API_BASE_URL = 'https://pruebareactjs.test-class.com/Api'
+const API_BASE_URL = 'https://innovasoftapi-production.up.railway.app/api'
 
 // Crear instancia de Axios
 export const apiClient: AxiosInstance = axios.create({
@@ -55,11 +55,32 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   response => response,
   error => {
-    // Manejar expiración de token (401)
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-      localStorage.removeItem('expiration')
+    if (error.response) {
+      const { status, data } = error.response
+
+      // Manejar expiración de token (401)
+      if (status === 401) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        localStorage.removeItem('expiration')
+        error.message = 'Sesión expirada. Por favor, inicie sesión nuevamente.'
+      }
+
+      // Manejar errores de validación (422)
+      if (status === 422 && data?.detail) {
+        const messages = data.detail
+          .map((err: any) => err.msg.replace('Value error, ', ''))
+          .join('. ')
+        error.message = messages
+      }
+
+      // Manejar otros errores con mensaje del servidor
+      if ((status === 400 || status === 404) && data?.detail) {
+        error.message =
+          typeof data.detail === 'string'
+            ? data.detail
+            : 'Error en la solicitud'
+      }
     }
 
     return Promise.reject(error)

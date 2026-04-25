@@ -110,9 +110,9 @@ export const AppLayout: React.FC<AppLayoutProps> = React.memo(
       setAnchorEl(null)
     }, [])
 
-    const handleLogout = useCallback(() => {
+    const handleLogout = useCallback(async () => {
       handleMenuClose()
-      logout()
+      await logout()
       navigate('/login')
     }, [logout, navigate, handleMenuClose])
 

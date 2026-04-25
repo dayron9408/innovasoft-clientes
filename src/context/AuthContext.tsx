@@ -6,6 +6,7 @@ import React, {
   ReactNode
 } from 'react'
 import { clientApi } from '../api/clientApi'
+import authApi from '../api/endpoints/auth'
 
 // Tipos
 export interface User {
@@ -68,11 +69,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false)
 
   // Logout function
-  const logout = () => {
-    setAuth({ user: null, token: null, expiration: null })
-    localStorage.removeItem('user')
-    localStorage.removeItem('token')
-    localStorage.removeItem('expiration')
+  const logout = async () => {
+    try {
+      // Llamar al endpoint de logout para eliminar la sesión en MongoDB
+      await authApi.logout()
+    } catch (error) {
+      console.error('Error al cerrar sesión en el servidor:', error)
+      // Continuamos con la limpieza local incluso si falla el endpoint
+    } finally {
+      // Limpiar estado local y localStorage
+      setAuth({ user: null, token: null, expiration: null })
+      localStorage.removeItem('user')
+      localStorage.removeItem('token')
+      localStorage.removeItem('expiration')
+    }
   }
 
   // Verificar si el token ha expirado
@@ -113,7 +123,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       )
       localStorage.setItem('token', data.token)
       localStorage.setItem('expiration', data.expiration)
-    } catch (error: any) {
+    } catch {
       const errorMessage = 'Credenciales inválidas'
       throw new Error(errorMessage)
     } finally {
@@ -134,7 +144,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         status: 'Success',
         message: 'Usuario registrado exitosamente'
       }
-    } catch (error: any) {
+    } catch {
       const errorMessage = 'Error al registrar usuario'
       throw new Error(errorMessage)
     } finally {

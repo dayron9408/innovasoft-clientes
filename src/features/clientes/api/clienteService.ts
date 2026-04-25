@@ -3,7 +3,7 @@ import { Cliente } from '../types/cliente.types'
 
 const clienteService = {
   getById: async (id: string): Promise<Cliente> => {
-    const response = await apiClient.get(`/api/Cliente/Obtener/${id}`)
+    const response = await apiClient.get(`/Cliente/Obtener/${id}`)
     return response.data
   },
 
@@ -23,7 +23,7 @@ const clienteService = {
       interesFK: clienteData.interesesId,
       usuarioId: clienteData.usuarioId
     }
-    const response = await apiClient.post('/api/Cliente/Crear', payload)
+    const response = await apiClient.post('/Cliente/Crear', payload)
     return response.data
   },
 
@@ -44,16 +44,16 @@ const clienteService = {
       interesFK: clienteData.interesesId,
       usuarioId: clienteData.usuarioId
     }
-    const response = await apiClient.post('/api/Cliente/Actualizar', payload)
+    const response = await apiClient.post('/Cliente/Actualizar', payload)
     return response.data
   },
 
   deleteCliente: async (id: string): Promise<void> => {
-    await apiClient.delete(`/api/Cliente/Eliminar/${id}`)
+    await apiClient.delete(`/Cliente/Eliminar/${id}`)
   },
 
   delete: async (id: string): Promise<void> => {
-    await apiClient.delete(`/api/Cliente/Eliminar/${id}`)
+    await apiClient.delete(`/Cliente/Eliminar/${id}`)
   },
 
   list: async (
@@ -67,7 +67,7 @@ const clienteService = {
       usuarioId: usuarioId
     }
 
-    const response = await apiClient.post('/api/Cliente/Listado', payload)
+    const response = await apiClient.post('/Cliente/Listado', payload)
     return Array.isArray(response.data) ? response.data : []
   }
 }

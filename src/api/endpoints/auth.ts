@@ -44,6 +44,11 @@ export const authApi = {
       data
     )
     return response.data
+  },
+
+  // LOGOUT
+  logout: async (): Promise<void> => {
+    await apiClient.post('/Authenticate/logout')
   }
 }
 
